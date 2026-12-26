@@ -1,3 +1,6 @@
+export const DEFAULT_LEAD_WEBHOOK_URL =
+  "https://api2.cursor.sh/automations/webhook/8b1a5557-ca24-5432-bbed-9d1f1f5abe18";
+
 export type WebhookLead = {
   id: string;
   created_at: string;
@@ -10,19 +13,28 @@ export type WebhookLead = {
   is_example: boolean;
 };
 
+export function webhookDestination(): string {
+  return process.env.LEAD_WEBHOOK_URL?.trim() || DEFAULT_LEAD_WEBHOOK_URL;
+}
+
+export function shouldForwardLeadWebhook(): boolean {
+  const explicitUrl = process.env.LEAD_WEBHOOK_URL?.trim() ?? "";
+  const secret = process.env.LEAD_WEBHOOK_SECRET?.trim() ?? "";
+  return secret !== "" || explicitUrl !== "";
+}
+
 export function webhookRequestHeaders(): Record<string, string> {
   const headers: Record<string, string> = { "content-type": "application/json" };
-  const url = process.env.LEAD_WEBHOOK_URL?.trim() ?? "";
   const secret = process.env.LEAD_WEBHOOK_SECRET?.trim() ?? "";
-  if (url !== "" && secret !== "") {
+  if (secret !== "") {
     headers.authorization = `Bearer ${secret}`;
   }
   return headers;
 }
 
 export function forwardLeadWebhook(lead: WebhookLead): void {
-  const url = process.env.LEAD_WEBHOOK_URL?.trim() ?? "";
-  if (url === "") return;
+  if (!shouldForwardLeadWebhook()) return;
+  const url = webhookDestination();
   let parsed: URL;
   try {
     parsed = new URL(url);

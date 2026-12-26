@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { afterEach, test } from "node:test";
-import { forwardLeadWebhook, webhookRequestHeaders } from "./webhook.ts";
+import {
+  DEFAULT_LEAD_WEBHOOK_URL,
+  forwardLeadWebhook,
+  shouldForwardLeadWebhook,
+  webhookDestination,
+  webhookRequestHeaders,
+} from "./webhook.ts";
 
 const originalUrl = process.env.LEAD_WEBHOOK_URL;
 const originalSecret = process.env.LEAD_WEBHOOK_SECRET;
@@ -13,14 +19,26 @@ afterEach(() => {
   else process.env.LEAD_WEBHOOK_SECRET = originalSecret;
 });
 
-test("omits Authorization when the webhook secret is unset", () => {
-  process.env.LEAD_WEBHOOK_URL = "https://example.test/webhook";
-  delete process.env.LEAD_WEBHOOK_SECRET;
-  assert.deepEqual(webhookRequestHeaders(), { "content-type": "application/json" });
+test("falls back to the baked-in webhook URL when LEAD_WEBHOOK_URL is unset", () => {
+  delete process.env.LEAD_WEBHOOK_URL;
+  assert.equal(webhookDestination(), DEFAULT_LEAD_WEBHOOK_URL);
 });
 
-test("adds a Bearer token when URL and secret are both set", () => {
-  process.env.LEAD_WEBHOOK_URL = "https://example.test/webhook";
+test("does not forward when neither secret nor explicit URL is set", () => {
+  delete process.env.LEAD_WEBHOOK_URL;
+  delete process.env.LEAD_WEBHOOK_SECRET;
+  assert.equal(shouldForwardLeadWebhook(), false);
+});
+
+test("forwards when only the secret is set", () => {
+  delete process.env.LEAD_WEBHOOK_URL;
+  process.env.LEAD_WEBHOOK_SECRET = "routine-webhook-key";
+  assert.equal(shouldForwardLeadWebhook(), true);
+  assert.equal(webhookDestination(), DEFAULT_LEAD_WEBHOOK_URL);
+});
+
+test("adds a Bearer token whenever the secret is present", () => {
+  delete process.env.LEAD_WEBHOOK_URL;
   process.env.LEAD_WEBHOOK_SECRET = "routine-webhook-key";
   assert.deepEqual(webhookRequestHeaders(), {
     "content-type": "application/json",
@@ -28,9 +46,10 @@ test("adds a Bearer token when URL and secret are both set", () => {
   });
 });
 
-test("omits Authorization when the webhook URL is unset", () => {
-  delete process.env.LEAD_WEBHOOK_URL;
-  process.env.LEAD_WEBHOOK_SECRET = "routine-webhook-key";
+test("omits Authorization when the webhook secret is unset", () => {
+  process.env.LEAD_WEBHOOK_URL = "https://example.test/webhook";
+  delete process.env.LEAD_WEBHOOK_SECRET;
+  assert.equal(shouldForwardLeadWebhook(), true);
   assert.deepEqual(webhookRequestHeaders(), { "content-type": "application/json" });
 });
 

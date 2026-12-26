@@ -23,8 +23,8 @@ The demo page builds that snippet from the current hosted origin.
 
 - `DATABASE_URL` — provided automatically when the published app has Postgres
 - `LEADS_PASSCODE` — owner inbox passcode; `/leads` stays locked until this is set
-- `LEAD_WEBHOOK_URL` — optional; new leads are POSTed here without blocking the save
-- `LEAD_WEBHOOK_SECRET` — optional; when set with `LEAD_WEBHOOK_URL`, the POST includes `Authorization: Bearer <LEAD_WEBHOOK_SECRET>`
+- `LEAD_WEBHOOK_SECRET` — optional routine Webhook key; when set, new leads are POSTed to the default Grok Bot webhook with `Authorization: Bearer <LEAD_WEBHOOK_SECRET>`
+- `LEAD_WEBHOOK_URL` — optional override for the default webhook URL; forwarding still never blocks the lead save
 
 ## Local development
 
