@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { LEAD_STATUSES, SERVICE_TYPES, type LeadStatus } from "./business";
 import { sql } from "./db";
+import { forwardLeadWebhook } from "./webhook";
+
+export { forwardLeadWebhook };
 
 export type Lead = {
   id: string;
@@ -113,25 +116,3 @@ export async function recentLeadCountByPhone(phone: string): Promise<number> {
   return Number(rows[0]?.count ?? 0);
 }
 
-export function forwardLeadWebhook(lead: Lead): void {
-  const url = process.env.LEAD_WEBHOOK_URL?.trim() ?? "";
-  if (url === "") return;
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return;
-  }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
-  fetch(parsed.toString(), {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(lead),
-    signal: controller.signal,
-  })
-    .catch(() => undefined)
-    .finally(() => clearTimeout(timer));
-}
